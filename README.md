@@ -1,10 +1,10 @@
-# IRONCLASH
+# RAIOS
 
 Ein Echtzeit-Strategiespiel im Stil der klassischen 90er-RTS. Du spielst **Gefechte gegen 1–3 Bots**. Es ist als **installierbare Web-App (PWA) fürs iPhone** gebaut, läuft offline und ist für Touch und Querformat optimiert.
 
-**▶ Spielen:** https://leonrickert42.github.io/ironclash/
+**▶ Spielen:** https://leonrickert42.github.io/raios/
 
-> Hinweis: IRONCLASH ist ein eigenständiges, von Grund auf neu geschriebenes Spiel, inspiriert von *Command & Conquer: Red Alert* und *OpenRA*. Das Repository enthält **keine** Dateien von EA: ohne Import werden alle Grafiken als Vektorgrafik gezeichnet und alle Sounds live synthetisiert. Optional kannst du – wie bei OpenRA – die **Original-Grafiken, -Sounds und EVA-Ansagen** aus der Red-Alert-Freeware selbst laden (siehe unten). Das Spiel steht in keiner Verbindung zu EA oder OpenRA.
+> Hinweis: RAIOS ist ein eigenständiges, von Grund auf neu geschriebenes Spiel, inspiriert von *Command & Conquer: Red Alert* und *OpenRA*. Das Repository enthält **keine** Dateien von EA: ohne Import werden alle Grafiken als Vektorgrafik gezeichnet und alle Sounds live synthetisiert. Optional kannst du – wie bei OpenRA – die **Original-Grafiken, -Sounds und EVA-Ansagen** aus der Red-Alert-Freeware selbst laden (siehe unten). Das Spiel steht in keiner Verbindung zu EA oder OpenRA.
 
 ## Auf dem iPhone installieren
 1. Den Link oben in **Safari** öffnen.
@@ -19,7 +19,7 @@ EA hat *Command & Conquer: Red Alert* 2008 als Freeware veröffentlicht. Die Dat
    [Quelle 1](https://openra.baxxster.no/openra/ra-quickinstall.zip) ·
    [Quelle 2](https://republic.community/hosted/files/command-and-conquer/openra/ra-quickinstall.zip) ·
    [Quelle 3](https://openra.0x47.net/ra-quickinstall.zip)
-2. Öffne IRONCLASH (am besten die installierte App vom Home-Bildschirm) → **„🎨 Original Red-Alert-Grafik & Sound laden“** → **Datei wählen** → ZIP aus „Downloads“ wählen.
+2. Öffne RAIOS (am besten die installierte App vom Home-Bildschirm) → **„🎨 Original Red-Alert-Grafik & Sound laden“** → **Datei wählen** → ZIP aus „Downloads“ wählen.
 
 Die App liest die Original-Formate (MIX inkl. verschlüsselter Archive, SHP, TMP, PAL, AUD) direkt im Browser und speichert nur die benötigten Dateien lokal auf deinem Gerät (IndexedDB) – nichts wird hochgeladen. Danach siehst und hörst du:
 - Original-Einheiten (Schütze, Raketenschütze, Jeep, Mittlerer & Schwerer Panzer, Artillerie, Sammler) mit 32 Blickrichtungen, Geschütztürmen und Infanterie-Animationen

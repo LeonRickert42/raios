@@ -1,4 +1,4 @@
-const CACHE = 'ironclash-v2';
+const CACHE = 'raios-v3';
 const ASSETS = [
   './',
   'index.html',
