@@ -15,23 +15,23 @@ const WARHEADS = {
 const ARMOR = { none: 0, light: 1, heavy: 2, building: 3 };
 
 const WEAPONS = {
-  rifle:   { dmg: 9,  range: 4.2, rof: 22,  wh: 'bullet', proj: 'tracer', snd: 'mg' },
-  mg:      { dmg: 10, range: 5,   rof: 14,  wh: 'bullet', proj: 'tracer', snd: 'mg' },
-  rocket:  { dmg: 42, range: 5.5, rof: 70,  wh: 'rocket', proj: 'rocket', speed: 6, snd: 'rocket' },
+  rifle:   { dmg: 9,  range: 4.2, rof: 22,  wh: 'bullet', proj: 'tracer', snd: 'mg', ra: 'gun11' },
+  mg:      { dmg: 10, range: 5,   rof: 14,  wh: 'bullet', proj: 'tracer', snd: 'mg', ra: 'pillbox1' },
+  rocket:  { dmg: 42, range: 5.5, rof: 70,  wh: 'rocket', proj: 'rocket', speed: 6, snd: 'rocket', ra: 'missile6' },
   cannon:  { dmg: 30, range: 4.8, rof: 50,  wh: 'cannon', proj: 'shell',  speed: 9, snd: 'cannon' },
-  hcannon: { dmg: 44, range: 5.2, rof: 58,  wh: 'cannon', proj: 'shell',  speed: 9, snd: 'cannon', twin: true },
-  arty:    { dmg: 90, range: 9,   rof: 120, wh: 'shell',  proj: 'arc',    speed: 4.5, snd: 'arty', splash: 1.2, minRange: 2.5 },
-  turret:  { dmg: 34, range: 6,   rof: 45,  wh: 'cannon', proj: 'shell',  speed: 10, snd: 'cannon' },
-  pillbox: { dmg: 12, range: 5.5, rof: 12,  wh: 'bullet', proj: 'tracer', snd: 'mg' },
+  hcannon: { dmg: 44, range: 5.2, rof: 58,  wh: 'cannon', proj: 'shell',  speed: 9, snd: 'cannon', twin: true, ra: 'cannon2' },
+  arty:    { dmg: 90, range: 9,   rof: 120, wh: 'shell',  proj: 'arc',    speed: 4.5, snd: 'arty', splash: 1.2, minRange: 2.5, ra: 'tank5' },
+  turret:  { dmg: 34, range: 6,   rof: 45,  wh: 'cannon', proj: 'shell',  speed: 10, snd: 'cannon', ra: 'turret1' },
+  pillbox: { dmg: 12, range: 5.5, rof: 12,  wh: 'bullet', proj: 'tracer', snd: 'mg', ra: 'gun13' },
 };
 
 // Gebäude: w/h in Kacheln
 const BUILDINGS = {
   hq:       { name: 'Hauptquartier', short: 'HQ',      w: 3, h: 3, hp: 1800, cost: 0,    time: 0,   power: 10,  sight: 6, req: [], buildable: false },
   power:    { name: 'Kraftwerk',     short: 'Strom',   w: 2, h: 2, hp: 500,  cost: 300,  time: 260, power: 100, sight: 4, req: [] },
-  refinery: { name: 'Raffinerie',    short: 'Raffin.', w: 3, h: 2, hp: 900,  cost: 1400, time: 520, power: -30, sight: 4, req: ['power'], freeUnit: 'harvester' },
+  refinery: { name: 'Raffinerie',    short: 'Raffin.', w: 3, h: 3, hp: 900,  cost: 1400, time: 520, power: -30, sight: 4, req: ['power'], freeUnit: 'harvester' },
   barracks: { name: 'Kaserne',       short: 'Kaserne', w: 2, h: 2, hp: 600,  cost: 400,  time: 300, power: -20, sight: 4, req: ['power'] },
-  factory:  { name: 'Fahrzeugwerk',  short: 'Werk',    w: 3, h: 3, hp: 1100, cost: 1600, time: 600, power: -30, sight: 4, req: ['refinery'] },
+  factory:  { name: 'Fahrzeugwerk',  short: 'Werk',    w: 3, h: 2, hp: 1100, cost: 1600, time: 600, power: -30, sight: 4, req: ['refinery'] },
   radar:    { name: 'Radarzentrum',  short: 'Radar',   w: 2, h: 2, hp: 700,  cost: 1000, time: 450, power: -40, sight: 9, req: ['refinery'] },
   silo:     { name: 'Erzsilo',       short: 'Silo',    w: 1, h: 1, hp: 300,  cost: 150,  time: 120, power: -5,  sight: 2, req: ['refinery'], storage: 1500 },
   pillbox:  { name: 'Bunker',        short: 'Bunker',  w: 1, h: 1, hp: 500,  cost: 400,  time: 220, power: 0,   sight: 6, req: ['barracks'], weapon: 'pillbox', defense: true },

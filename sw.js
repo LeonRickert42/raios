@@ -1,4 +1,4 @@
-const CACHE = 'ironclash-v1';
+const CACHE = 'ironclash-v2';
 const ASSETS = [
   './',
   'index.html',
@@ -7,6 +7,9 @@ const ASSETS = [
   'js/map.js',
   'js/game.js',
   'js/ai.js',
+  'js/bfinit.js',
+  'js/raformats.js',
+  'js/raassets.js',
   'js/render.js',
   'js/ui.js',
   'js/main.js',

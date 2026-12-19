@@ -10,6 +10,7 @@ const App = {
     try { Object.assign(Audio2.settings, JSON.parse(localStorage.getItem('ic_audio') || '{}')); } catch { /* ignore */ }
     this.ui = new UI(this);
     this.buildMenu();
+    RAA.load().then(() => this.buildRA()).catch(() => {});
     addEventListener('resize', () => this.resize());
     addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.game && !this.game.over) this.pause(true); });
@@ -53,6 +54,7 @@ const App = {
     };
     const tgs = document.getElementById('toggles'); tgs.innerHTML = '';
     tgs.append(tg('sfx', '🔊 Effekte'), tg('voice', '🗣 Ansagen'));
+    this.buildRA();
     document.getElementById('bStart').onclick = () => { Audio2.unlock(); this.start(); };
     document.getElementById('bResume').onclick = () => this.pause(false);
     document.getElementById('bQuit').onclick = () => this.toMenu();
@@ -61,6 +63,38 @@ const App = {
     document.getElementById('bHelp').onclick = () => document.getElementById('help').classList.add('show');
     document.getElementById('bHelpClose').onclick = () => document.getElementById('help').classList.remove('show');
     document.getElementById('bPauseHelp').onclick = () => document.getElementById('help').classList.add('show');
+  },
+
+  // Original-Grafik & Sound aus der Red-Alert-Freeware
+  buildRA() {
+    const box = document.getElementById('raBox'), dlg = document.getElementById('raDlg');
+    const st = document.getElementById('raStatus'), inp = document.getElementById('raFile');
+    box.innerHTML = '';
+    const b = document.createElement('button');
+    b.className = RAA.ready ? 'on' : '';
+    b.textContent = RAA.ready ? '✔ Original Red-Alert-Grafik & Sound aktiv' : '🎨 Original Red-Alert-Grafik & Sound laden';
+    b.onclick = () => { Audio2.unlock(); st.textContent = ''; dlg.classList.add('show'); };
+    box.appendChild(b);
+    if (RAA.ready) {
+      const d = document.createElement('button'); d.className = 'del'; d.textContent = '✕';
+      d.title = 'Original-Dateien entfernen';
+      d.onclick = async () => { if (confirm('Original-Dateien vom Gerät löschen?')) { await RAA.clear(); this.buildRA(); } };
+      box.appendChild(d);
+    }
+    document.getElementById('raLinks').innerHTML = RAA.MIRRORS.map((u, i) => `<a href="${u}" target="_blank" rel="noopener">Quelle ${i + 1}</a>`).join('');
+    document.getElementById('raClose').onclick = () => dlg.classList.remove('show');
+    document.getElementById('raPick').onclick = () => inp.click();
+    inp.onchange = async () => {
+      if (!inp.files.length) return;
+      try {
+        const n = await RAA.importFiles([...inp.files], (t) => { st.textContent = t; });
+        st.textContent = `✔ ${n} Original-Dateien importiert!`;
+        Audio2.unlock(); Audio2.eva('conscmp1');
+        this.buildRA();
+        setTimeout(() => dlg.classList.remove('show'), 1400);
+      } catch (e) { console.error(e); st.textContent = '✕ ' + (e.message || e); }
+      inp.value = '';
+    };
   },
 
   start() {
@@ -82,7 +116,7 @@ const App = {
     this.paused = false; this.acc = 0;
     this.startTime = performance.now();
     this.ui.flash('Baue ein Kraftwerk, dann eine Raffinerie!');
-    Audio2.say('Willkommen, Kommandant');
+    Audio2.eva('', 'Willkommen, Kommandant');
   },
 
   toMenu() {

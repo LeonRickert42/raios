@@ -13,6 +13,7 @@ class Renderer {
   }
 
   buildTerrain() {
+    if (typeof RAA !== 'undefined' && RAA.ready && this.buildTerrainRA()) return;
     const m = this.g.map, rng = mulberry32(7);
     const c = document.createElement('canvas');
     c.width = m.w * TILE; c.height = m.h * TILE;
@@ -59,6 +60,59 @@ class Renderer {
     this.terrain = c;
   }
 
+  // Gelände aus Original-Kacheln (temperat.mix)
+  buildTerrainRA() {
+    const m = this.g.map, rng = mulberry32(7), pal = RAA.pal;
+    if (!RAA.tile('clear1', 0)) return false;
+    const W = m.w * TILE, H = m.h * TILE;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+    const blit = (px, tx, ty) => {
+      for (let yy = 0; yy < TILE; yy++) for (let xx = 0; xx < TILE; xx++) {
+        const v = px[yy * TILE + xx], o = ((ty * TILE + yy) * W + tx * TILE + xx) * 4;
+        d[o] = pal[v * 3]; d[o + 1] = pal[v * 3 + 1]; d[o + 2] = pal[v * 3 + 2]; d[o + 3] = 255;
+      }
+    };
+    const rocks = ['rc01', 'rc02', 'rc03', 'rc04'];
+    for (let ty = 0; ty < m.h; ty++) for (let tx = 0; tx < m.w; tx++) {
+      const t = m.terrain[m.idx(tx, ty)];
+      let px = null;
+      if (t === T_WATER) px = RAA.tile('w2', (tx & 1) + (ty & 1) * 2) || RAA.tile('w1', 0);
+      else if (t === T_ROCK) {
+        const h = ((tx >> 1) * 73856093 ^ (ty >> 1) * 19349663) >>> 0;
+        px = RAA.tile(rocks[h % 4], (tx & 1) + (ty & 1) * 2);
+      }
+      if (!px) px = RAA.tile('clear1', (rng() * 16) | 0);
+      blit(px, tx, ty);
+    }
+    x.putImageData(img, 0, 0);
+    for (let ty = 0; ty < m.h; ty++) for (let tx = 0; tx < m.w; tx++) {
+      const t = m.terrain[m.idx(tx, ty)];
+      if (t === T_SAND) {
+        x.fillStyle = `rgba(${150 + rng() * 20},${125 + rng() * 15},80,.55)`; x.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+      } else if (t === T_ROCK) {
+        x.fillStyle = 'rgba(60,50,40,.35)'; x.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+      } else if (t === T_WATER) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const n = m.inside(tx + dx, ty + dy) ? m.terrain[m.idx(tx + dx, ty + dy)] : T_WATER;
+          if (n !== T_WATER) {
+            x.fillStyle = 'rgba(150,130,90,.6)';
+            x.fillRect(tx * TILE + (dx > 0 ? TILE - 3 : 0), ty * TILE + (dy > 0 ? TILE - 3 : 0), dx ? 3 : TILE, dy ? 3 : TILE);
+          }
+        }
+      }
+    }
+    this.terrain = c;
+    return true;
+  }
+
+  // Original-Sprite zentriert bei (x, y) zeichnen
+  spr(name, i, color, x, y) {
+    const f = RAA.frame(name, i, color);
+    if (f) this.ctx.drawImage(f, Math.round(x - f.width / 2), Math.round(y - f.height / 2));
+    return !!f;
+  }
+
   worldToScreen(wx, wy) { return [(wx - this.cam.x) * this.cam.zoom, (wy - this.cam.y) * this.cam.zoom]; }
   screenToWorld(sx, sy) { return [sx / this.cam.zoom + this.cam.x, sy / this.cam.zoom + this.cam.y]; }
   clampCam() {
@@ -98,9 +152,12 @@ class Renderer {
 
     // Erz
     const t = g.tick;
+    const ra = typeof RAA !== 'undefined' && RAA.ready;
+    ctx.imageSmoothingEnabled = !ra;
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const o = m.ore[m.idx(tx, ty)];
       if (!o) continue;
+      if (ra && this.spr('gold0' + (1 + ((tx * 7 + ty * 13) & 3)), Math.min(11, Math.floor(o * 12 / 19)), null, tx * TILE + 12, ty * TILE + 12)) continue;
       const n = Math.min(6, 1 + Math.floor(o / 3));
       const seed = tx * 7919 + ty * 104729;
       for (let k = 0; k < n; k++) {
@@ -137,6 +194,8 @@ class Renderer {
       if (p.kind === 'arc') {
         ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 7); ctx.fill();
         ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(p.x, p.y - p.z, 2.4, 0, 7); ctx.fill();
+      } else if (p.kind === 'rocket' && ra && RAA.count('dragon')) {
+        this.spr('dragon', RAA.facing(p.ang || 0, RAA.count('dragon')), null, p.x, p.y);
       } else if (p.kind === 'rocket') {
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang || 0);
         ctx.fillStyle = '#ddd'; ctx.fillRect(-4, -1, 7, 2);
@@ -151,6 +210,7 @@ class Renderer {
     for (const e of g.effects) {
       if (e.t < 0) continue;
       const f = e.t / e.life;
+      if (ra && this.drawEffectRA(e, f)) continue;
       if (e.kind === 'tracer') {
         ctx.strokeStyle = `rgba(255,240,150,${1 - f})`; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + (e.x2 - e.x) * 0.9, e.y + (e.y2 - e.y) * 0.9); ctx.stroke();
@@ -182,9 +242,26 @@ class Renderer {
     }
 
     // Nebel
+    ctx.imageSmoothingEnabled = true;
     this.drawFog();
 
     if (ui) ui.drawWorldOverlay(ctx);
+  }
+
+  drawEffectRA(e, f) {
+    const anim = (name) => { const n = RAA.count(name); return n ? this.spr(name, Math.min(n - 1, Math.floor(f * n)), null, e.x, e.y - (name === 'fball1' ? 8 : 0)) : false; };
+    if (e.kind === 'boom') return anim(e.size >= 1.5 ? 'art-exp1' : e.size >= 1.2 ? 'fball1' : 'veh-hit1');
+    if (e.kind === 'spark') return anim('piff');
+    if (e.kind === 'blood' && e.utype) {
+      const name = e.utype === 'rocketeer' ? 'e3' : 'e1', n = RAA.count(name);
+      if (n < 390) return false;
+      const k = Math.min(7, Math.floor(f * 14));
+      this.ctx.globalAlpha = f > 0.8 ? (1 - f) * 5 : 1;
+      this.spr(name, 382 + k, e.color, e.x, e.y - 6);
+      this.ctx.globalAlpha = 1;
+      return true;
+    }
+    return false;
   }
 
   everSeen(b) {
@@ -237,6 +314,7 @@ class Renderer {
 
   // ---------- Gebäude ----------
   drawBuilding(b) {
+    if (typeof RAA !== 'undefined' && RAA.ready && this.drawBuildingRA(b)) return;
     const c = this.ctx, g = this.g, col = g.players[b.owner].color;
     const x = b.tx * TILE, y = b.ty * TILE, w = b.w * TILE, h = b.h * TILE;
     const age = g.tick - b.born;
@@ -341,8 +419,58 @@ class Renderer {
     c.restore();
   }
 
+  drawBuildingRA(b) {
+    const name = RA_BLD[b.type], n = RAA.count(name);
+    if (!n) return false;
+    const c = this.ctx, g = this.g, col = g.players[b.owner].color, t = g.tick;
+    const x = b.tx * TILE, y = b.ty * TILE, w = b.w * TILE, h = b.h * TILE;
+    const age = g.tick - b.born, mk = RAA.count(name + 'make');
+    const dmg = b.hp < b.maxHp * 0.5;
+    const at = (nm, i) => { const f = RAA.frame(nm, i, col); if (f) c.drawImage(f, Math.round(x + w / 2 - f.width / 2), y + h - f.height); };
+    if (mk && age >= 0 && age < mk * 2) { at(name + 'make', age >> 1); return true; }
+    let i = 0;
+    if (b.type === 'turret') i = RAA.facing(b.angle, 32) + (dmg ? 64 : 0);
+    else if (b.type === 'barracks') i = ((t >> 3) % (n >> 1)) + (dmg ? n >> 1 : 0);
+    else if (dmg) i = n >> 1;
+    at(name, i);
+    if (b.type === 'factory') at('weap2', dmg ? 4 : 0);
+    const lowP = BUILDINGS[b.type].power < 0 && g.players[b.owner].low;
+    if (lowP && (t >> 4) % 2) { c.fillStyle = '#ffd24a'; c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillText('⚡', x + w / 2, y + 12); }
+    if (b.primary && b.owner === 0) { c.fillStyle = '#fff'; c.font = 'bold 9px system-ui'; c.textAlign = 'left'; c.fillText('★', x + 3, y + 11); }
+    if (b.flash && BUILDINGS[b.type].weapon) {
+      const fx = x + w / 2 + Math.cos(b.angle) * 12, fy = y + h / 2 + Math.sin(b.angle) * 12;
+      this.spr('piffpiff', t % 4, null, fx, fy);
+    }
+    if (dmg && (t + b.id * 7) % 8 === 0 && g.effects.length < 400) g.effects.push({ kind: 'smoke', x: x + Math.random() * w, y: y + Math.random() * h * 0.6, t: 0, life: 30 });
+    return true;
+  }
+
+  drawUnitRA(u) {
+    const d = UNITS[u.type], name = RA_UNIT[u.type], n = RAA.count(name);
+    if (!n) return false;
+    const g = this.g, col = g.players[u.owner].color, x = u.rx, y = u.ry, t = g.tick;
+    if (d.inf) {
+      const f8 = RAA.facing(u.angle, 8);
+      if (u.flash === 3) u.shotT = t;
+      let i = f8;
+      if (u.shotT != null && t - u.shotT < 16) i = 64 + f8 * 8 + ((t - u.shotT) >> 1);
+      else if (u.moving) i = 16 + f8 * 6 + ((t + u.id) >> 2) % 6;
+      return this.spr(name, i, col, x, y - 6);
+    }
+    let body = RAA.facing(u.angle, 32);
+    if (u.type === 'harvester' && u.mining && n >= 96) body = 32 + RAA.facing(u.angle, 8) * 8 + ((t >> 2) % 8);
+    this.spr(name, body, col, x, y);
+    if (n >= 64 && (d.turret || u.type === 'scout')) this.spr(name, 32 + RAA.facing(d.turret ? u.tAngle : u.angle, 32), col, x, y);
+    if (u.flash) {
+      const a = d.turret ? u.tAngle : u.angle, L = d.big ? 14 : 11;
+      this.spr(d.weapon === 'mg' ? 'piffpiff' : 'piff', t % 4, null, x + Math.cos(a) * L, y + Math.sin(a) * L - 2);
+    }
+    return true;
+  }
+
   // ---------- Einheiten ----------
   drawUnit(u) {
+    if (typeof RAA !== 'undefined' && RAA.ready && this.g.map && this.drawUnitRA(u)) return;
     const c = this.ctx, g = this.g, d = UNITS[u.type], col = g.players[u.owner].color;
     const x = u.rx, y = u.ry;
     c.save(); c.translate(x, y);
@@ -404,6 +532,9 @@ class Renderer {
     c.restore();
   }
 }
+
+const RA_UNIT = { rifle: 'e1', rocketeer: 'e3', scout: 'jeep', tank: '2tnk', heavy: '3tnk', artillery: 'arty', harvester: 'harv' };
+const RA_BLD = { hq: 'fact', power: 'powr', refinery: 'proc', barracks: 'tent', factory: 'weap', radar: 'dome', silo: 'silo', pillbox: 'pbox', turret: 'gun' };
 
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);

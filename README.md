@@ -4,13 +4,30 @@ Ein Echtzeit-Strategiespiel im Stil der klassischen 90er-RTS. Du spielst **Gefec
 
 **▶ Spielen:** https://leonrickert42.github.io/ironclash/
 
-> Hinweis: IRONCLASH ist ein eigenständiges, von Grund auf neu geschriebenes Spiel, inspiriert von Klassikern wie *Command & Conquer: Red Alert* und dem Open-Source-Projekt *OpenRA*. Es nutzt **keinen** Code, keine Grafiken und keine Sounds aus diesen Spielen. Alle Grafiken werden als Vektorgrafik gezeichnet, alle Sounds werden live synthetisiert. Das Spiel steht in keiner Verbindung zu EA oder OpenRA.
+> Hinweis: IRONCLASH ist ein eigenständiges, von Grund auf neu geschriebenes Spiel, inspiriert von *Command & Conquer: Red Alert* und *OpenRA*. Das Repository enthält **keine** Dateien von EA: ohne Import werden alle Grafiken als Vektorgrafik gezeichnet und alle Sounds live synthetisiert. Optional kannst du – wie bei OpenRA – die **Original-Grafiken, -Sounds und EVA-Ansagen** aus der Red-Alert-Freeware selbst laden (siehe unten). Das Spiel steht in keiner Verbindung zu EA oder OpenRA.
 
 ## Auf dem iPhone installieren
 1. Den Link oben in **Safari** öffnen.
 2. Auf **Teilen** (Quadrat mit Pfeil) tippen und dann **„Zum Home-Bildschirm“** wählen.
 3. Die App vom Home-Bildschirm aus starten. Sie läuft dann im Vollbild, auch offline.
 4. Das iPhone quer halten.
+
+## Original Red-Alert-Grafik & Sound (optional)
+EA hat *Command & Conquer: Red Alert* 2008 als Freeware veröffentlicht. Die Dateien dürfen hier nicht mitverteilt werden, deshalb importierst du sie selbst:
+
+1. Lade **ra-quickinstall.zip** (≈13 MB, das offizielle Paket, das auch OpenRA nutzt) in Safari herunter, z. B. von
+   [Quelle 1](https://openra.baxxster.no/openra/ra-quickinstall.zip) ·
+   [Quelle 2](https://republic.community/hosted/files/command-and-conquer/openra/ra-quickinstall.zip) ·
+   [Quelle 3](https://openra.0x47.net/ra-quickinstall.zip)
+2. Öffne IRONCLASH (am besten die installierte App vom Home-Bildschirm) → **„🎨 Original Red-Alert-Grafik & Sound laden“** → **Datei wählen** → ZIP aus „Downloads“ wählen.
+
+Die App liest die Original-Formate (MIX inkl. verschlüsselter Archive, SHP, TMP, PAL, AUD) direkt im Browser und speichert nur die benötigten Dateien lokal auf deinem Gerät (IndexedDB) – nichts wird hochgeladen. Danach siehst und hörst du:
+- Original-Einheiten (Schütze, Raketenschütze, Jeep, Mittlerer & Schwerer Panzer, Artillerie, Sammler) mit 32 Blickrichtungen, Geschütztürmen und Infanterie-Animationen
+- Original-Gebäude mit Aufbau-Animation, Schadensstufen und Teamfarben, Original-Gelände, Erz und Explosionen
+- Original-Waffensounds, Einheiten-Stimmen („Acknowledged“, „Yes Sir“ …) und EVA-Ansagen („Construction complete“, „Unit ready“, „Our base is under attack“ …)
+- Original-Symbole in der Bauleiste
+
+Über ✕ neben dem Knopf im Menü lassen sich die Dateien wieder entfernen.
 
 ## Spielprinzip
 - **Kraftwerk → Raffinerie → Kaserne → Fahrzeugwerk → Radar**, dazu Bunker und Geschütztürme zur Verteidigung.
@@ -51,6 +68,9 @@ Reines HTML5/Canvas/JavaScript ohne Abhängigkeiten oder Build-Schritt.
 | `js/game.js` | Simulation (30 Ticks/s) |
 | `js/ai.js` | Bot-KI (Basisbau, Wirtschaft, Verteidigung, Angriffswellen) |
 | `js/render.js` | Darstellung mit Nebel des Krieges |
+| `js/raformats.js` | Leser für die Westwood-Formate: MIX (inkl. Blowfish/RSA-Schlüssel), SHP, TMP, PAL, AUD (IMA/WS-ADPCM), ZIP |
+| `js/raassets.js` | Import, lokale Speicherung, Teamfarben-Remap, Sprite- & Sound-Cache |
+| `js/bfinit.js` | Blowfish-Startwerte (Pi-Stellen), erzeugt mit `tools/make_bfinit.py` |
 | `js/ui.js` | Touch-/Maussteuerung, Bauleiste, Minikarte, WebAudio-Sounds |
 | `js/main.js` | Menü und Spielschleife |
 | `sw.js` | Service Worker für den Offline-Betrieb |

@@ -600,7 +600,7 @@ class Game {
     const sx = sx0 + Math.cos(ang) * len, sy = sy0 + Math.sin(ang) * len;
     const [tx, ty] = this.center(t);
     src.flash = 3; src.recoil = 2;
-    this.emit('shot', { snd: w.snd, x: sx, y: sy, owner: src.owner });
+    this.emit('shot', { snd: w.snd, ra: w.ra, x: sx, y: sy, owner: src.owner });
     if (w.proj === 'tracer') {
       const jx = (Math.random() - 0.5) * 8, jy = (Math.random() - 0.5) * 8;
       this.effects.push({ kind: 'tracer', x: sx, y: sy, x2: tx + jx, y2: ty + jy, t: 0, life: 4 });
@@ -682,7 +682,7 @@ class Game {
     this.byId.delete(u.id);
     this.players[u.owner].counts[u.type]--;
     const inf = UNITS[u.type].inf;
-    this.effects.push({ kind: inf ? 'blood' : 'boom', x: u.x, y: u.y, t: 0, life: inf ? 40 : 26, size: inf ? 0.5 : 1.3 });
+    this.effects.push({ kind: inf ? 'blood' : 'boom', x: u.x, y: u.y, t: 0, life: inf ? 40 : 26, size: inf ? 0.5 : 1.3, utype: u.type, color: this.players[u.owner].color });
     if (!inf) this.decals.push({ x: u.x, y: u.y, r: 9, wreck: true });
     this.emit('death', { x: u.x, y: u.y, inf, owner: u.owner });
   }

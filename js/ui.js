@@ -54,14 +54,66 @@ const Audio2 = (() => {
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch { /* ignore */ }
   }
+  // Original-Sounds (falls importiert)
+  const RA_SFX = {
+    boom: ['kaboom12', 'kaboom25', 'kaboom15'], bigboom: ['kaboom22', 'kaboom30'], death: ['dedman1', 'dedman2', 'dedman3', 'dedman4', 'dedman5', 'dedman6'],
+    click: ['ramenu1'], deny: ['scold1'], place: ['placbldg'], money: ['cashturn'], ready: [], alert: [],
+    mg: ['gun11'], rocket: ['missile6'], cannon: ['cannon1'], arty: ['tank5'],
+  };
+  const ACK = ['ackno', 'affirm1', 'roger', 'ugotit', 'noprob', 'overout', 'ritaway', 'yessir1'];
+  let evaSrc = null, evaLast = {}, ackT = 0;
+  const raOn = () => typeof RAA !== 'undefined' && RAA.ready;
+  function sample(n, vol = 1, rate = 1) {
+    if (!ac || ac.state !== 'running') return null;
+    const buf = RAA.audioBuffer(ac, n); if (!buf) return null;
+    const s = ac.createBufferSource(), g = ac.createGain();
+    s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol * 1.6;
+    s.connect(g); g.connect(out); s.start();
+    return s;
+  }
+  const pick = (a) => a[(Math.random() * a.length) | 0];
   return {
     settings, unlock, say,
-    play(name, vol = 1) {
+    get original() { return raOn(); },
+    play(name, vol = 1, raName) {
       if (!ac || ac.state !== 'running' || !settings.sfx || vol < 0.03) return;
       const now = ac.currentTime;
-      if (last[name] && now - last[name] < 0.05) return;
-      last[name] = now;
+      const key = raName || name;
+      if (last[key] && now - last[key] < 0.05) return;
+      last[key] = now;
+      if (raOn()) {
+        if (name === 'ack') { this.ack(); return; }
+        const list = raName ? [raName] : RA_SFX[name];
+        if (list) { if (list.length) sample(pick(list), Math.min(1, vol)); return; }
+      }
       S[name] && S[name](now + 0.01, Math.min(1, vol));
+    },
+    // Einheiten-Bestätigung (Original-Stimmen)
+    ack() {
+      if (!ac || !settings.voice) return;
+      const now = ac.currentTime;
+      if (now - ackT < 0.9) return;
+      const v = (Math.random() * 4) | 0;
+      for (let k = 0; k < 6; k++) {
+        const n = pick(ACK) + '.v0' + ((v + k) % 4);
+        if (RAA.has(n)) { ackT = now; sample(n, 0.9); return; }
+      }
+      S.ack(now + 0.01, 1);
+    },
+    // EVA-Ansage: Original-Sprachdatei, sonst Sprachsynthese
+    eva(name, text, gap = 4) {
+      if (!settings.voice) return;
+      if (raOn()) {
+        if (!ac) return;
+        const now = ac.currentTime;
+        if (evaLast[name] && now - evaLast[name] < gap) return;
+        if (!RAA.has(name + '.aud')) return;
+        evaLast[name] = now;
+        if (evaSrc) try { evaSrc.stop(); } catch { /* schon beendet */ }
+        evaSrc = sample(name, 1);
+        return;
+      }
+      if (text) say(text);
     },
   };
 })();
@@ -462,7 +514,7 @@ class UI {
       let lp = null, lpFired = false;
       const down = (e) => {
         e.preventDefault(); Audio2.unlock(); lpFired = false;
-        lp = setTimeout(() => { lpFired = true; if (this.g.cancel(0, this.tab, type)) { Audio2.play('deny'); this.flash('Abgebrochen'); } }, 450);
+        lp = setTimeout(() => { lpFired = true; if (this.g.cancel(0, this.tab, type)) { Audio2.play('deny'); Audio2.eva('cancld1', null, 0); this.flash('Abgebrochen'); } }, 450);
       };
       const up = (e) => {
         e.preventDefault(); clearTimeout(lp);
@@ -482,7 +534,7 @@ class UI {
   itemTap(tab, type) {
     const g = this.g, p = g.players[0];
     if (tab.kind === 'building' && p.ready[tab.id] === type) { this.startPlace(tab.id); Audio2.play('click'); return; }
-    if (g.queue(0, tab.id, type)) Audio2.play('click');
+    if (g.queue(0, tab.id, type)) { Audio2.play('click'); Audio2.eva(tab.kind === 'unit' ? 'train1' : 'abldgin1', null, 1); }
     else {
       Audio2.play('deny');
       const def = tab.kind === 'unit' ? UNITS[type] : BUILDINGS[type];
@@ -498,6 +550,10 @@ class UI {
     const dpr = Math.min(3, devicePixelRatio || 1);
     c.width = 64 * dpr; c.height = 44 * dpr;
     const ctx = c.getContext('2d');
+    if (typeof RAA !== 'undefined' && RAA.ready) {
+      const cam = RAA.frame((kind === 'unit' ? RA_UNIT : RA_BLD)[type] + 'icon', 0, null);
+      if (cam) { c.width = cam.width; c.height = cam.height; c.getContext('2d').drawImage(cam, 0, 0); c.classList.add('cameo'); return c; }
+    }
     ctx.scale(dpr, dpr);
     const fake = { ctx, g: { tick: 0, players: this.g.players, effects: [] } };
     if (kind === 'unit') {
@@ -635,16 +691,16 @@ class UI {
     const vol = (x, y) => { const d = Math.hypot(x - cx, y - cy); return Math.max(0, 1 - Math.max(0, d - vw * 0.4) / (vw * 0.8)); };
     for (const e of g.events) {
       switch (e.type) {
-        case 'shot': Audio2.play(e.snd, vol(e.x, e.y) * 0.7); break;
+        case 'shot': Audio2.play(e.snd, vol(e.x, e.y) * 0.7, e.ra); break;
         case 'impact': if (e.big) Audio2.play('boom', vol(e.x, e.y) * 0.6); break;
-        case 'death': Audio2.play(e.inf ? 'death' : 'boom', vol(e.x, e.y)); break;
-        case 'bdeath': Audio2.play('bigboom', vol(e.x, e.y)); if (e.owner === 0) Audio2.say('Gebäude verloren'); break;
-        case 'ready': if (e.owner === 0) { Audio2.play('ready'); Audio2.say(BUILDINGS[e.type].defense ? 'Abwehr bereit' : 'Bau abgeschlossen'); this.flash(BUILDINGS[e.type].name + ' bereit – in der Leiste antippen'); } break;
-        case 'unitready': if (e.owner === 0) Audio2.say('Einheit bereit'); break;
-        case 'lowpower': Audio2.say('Zu wenig Strom'); this.flash('⚡ Zu wenig Strom – Kraftwerk bauen!'); break;
-        case 'attacked': if (e.owner === 0) { Audio2.play('alert'); Audio2.say('Basis wird angegriffen'); this.flash('⚠ Basis wird angegriffen'); this.lastAlert = [e.x, e.y]; } break;
-        case 'eliminated': if (e.owner !== 0) { this.flash(g.players[e.owner].name + ' wurde besiegt!'); Audio2.say('Gegner besiegt'); } break;
-        case 'gameover': Audio2.say(e.win ? 'Sieg!' : 'Niederlage'); this.app.showEnd(e.win); break;
+        case 'death': Audio2.play(e.inf ? 'death' : 'boom', vol(e.x, e.y)); if (e.owner === 0) Audio2.eva('unitlst1', null, 12); break;
+        case 'bdeath': Audio2.play('bigboom', vol(e.x, e.y)); if (e.owner === 0) Audio2.eva('strclst1', 'Gebäude verloren'); break;
+        case 'ready': if (e.owner === 0) { Audio2.play('ready'); Audio2.eva('conscmp1', BUILDINGS[e.type].defense ? 'Abwehr bereit' : 'Bau abgeschlossen', 0); this.flash(BUILDINGS[e.type].name + ' bereit – in der Leiste antippen'); } break;
+        case 'unitready': if (e.owner === 0) Audio2.eva('unitrdy1', 'Einheit bereit', 0); break;
+        case 'lowpower': Audio2.eva('lopower1', 'Zu wenig Strom'); this.flash('⚡ Zu wenig Strom – Kraftwerk bauen!'); break;
+        case 'attacked': if (e.owner === 0) { Audio2.play('alert'); Audio2.eva('baseatk1', 'Basis wird angegriffen'); this.flash('⚠ Basis wird angegriffen'); this.lastAlert = [e.x, e.y]; } break;
+        case 'eliminated': if (e.owner !== 0) { this.flash(g.players[e.owner].name + ' wurde besiegt!'); Audio2.eva('', 'Gegner besiegt'); } break;
+        case 'gameover': Audio2.eva(e.win ? 'misnwon1' : 'misnlst1', e.win ? 'Sieg!' : 'Niederlage', 0); this.app.showEnd(e.win); break;
         case 'sold': Audio2.play('money'); break;
       }
     }
