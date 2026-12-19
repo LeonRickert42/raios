@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ironclash">
+  <meta name="theme-color" content="#11151a">
+  <meta name="description" content="IRONCLASH – Echtzeit-Strategie (Gefecht gegen Bots) als installierbare Web-App">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>IRONCLASH</title>
+</head>
+<body>
+  <div id="game">
+    <div id="field">
+      <canvas id="view"></canvas>
+      <canvas id="minimap"></canvas>
+      <div id="toast"></div>
+      <div id="selInfo"></div>
+      <div id="actions">
+        <button id="bAll" title="Ganze Armee wählen">⚔<small>Alle</small></button>
+        <button id="bBox" title="Auswahlrahmen">▭<small>Rahmen</small></button>
+        <button id="bAMove" class="sel" title="Angriffsbewegung">➶<small>Angriff</small></button>
+        <button id="bStop" class="sel" title="Stopp">■<small>Stopp</small></button>
+        <button id="bDesel" title="Abwählen">✕<small>Ab</small></button>
+        <button id="bHome" title="Zur Basis">⌂<small>Basis</small></button>
+      </div>
+      <button id="bCancelPlace">✕ Platzieren abbrechen</button>
+    </div>
+    <div id="side">
+      <div id="topbar">
+        <div id="money">$0</div>
+        <button id="bMenu" aria-label="Pause">❚❚</button>
+      </div>
+      <div id="power"><div class="prod"></div><div class="use"></div></div>
+      <div id="powerTxt"></div>
+      <div id="tabs"></div>
+      <div id="items" class="scroll"></div>
+      <div id="tools">
+        <button id="bSell">$ Verkauf</button>
+        <button id="bRepair">🔧 Repar.</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="menu" class="overlay show">
+    <div class="panel">
+      <h1>IRON<span>CLASH</span></h1>
+      <p class="sub">Echtzeit-Strategie · Gefecht gegen Bots</p>
+      <div id="opts"></div>
+      <div id="toggles"></div>
+      <div class="btns"><button id="bHelp" class="ghost">Steuerung</button><button id="bStart" class="big">GEFECHT STARTEN</button></div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay">
+    <div class="panel small">
+      <h2>PAUSE</h2>
+      <div class="btns col"><button id="bResume" class="big">Weiter</button><button id="bPauseHelp" class="ghost">Steuerung</button><button id="bQuit" class="ghost">Aufgeben / Hauptmenü</button></div>
+    </div>
+  </div>
+
+  <div id="end" class="overlay">
+    <div class="panel small">
+      <h2 id="endTitle">SIEG</h2>
+      <p id="endStats"></p>
+      <div class="btns col"><button id="bAgain" class="big">Neues Gefecht</button><button id="bEndMenu" class="ghost">Hauptmenü</button></div>
+    </div>
+  </div>
+
+  <div id="help" class="overlay">
+    <div class="panel scroll">
+      <h2>Steuerung</h2>
+      <ul>
+        <li><b>Ziehen</b> mit einem Finger: Karte verschieben · <b>Zwei Finger</b>: zoomen</li>
+        <li><b>Einheit antippen</b>: auswählen · <b>Doppeltipp</b>: alle dieses Typs im Bild</li>
+        <li><b>Lang drücken + ziehen</b> (oder <b>▭ Rahmen</b>): mehrere Einheiten auswählen</li>
+        <li>Mit Auswahl <b>Boden antippen</b> = bewegen, <b>Gegner antippen</b> = angreifen, <b>Erz</b> = Sammler ernten lassen</li>
+        <li><b>➶ Angriff</b>: Einheiten greifen unterwegs alles an</li>
+        <li><b>Bauleiste</b>: antippen = bauen (mehrfach = Warteschlange), lang drücken = abbrechen. Fertige Gebäude antippen und auf der Karte platzieren.</li>
+        <li><b>Kaserne/Werk antippen</b>, dann Karte antippen = Sammelpunkt</li>
+        <li><b>Minikarte</b> antippen: Ansicht springen</li>
+        <li>Am Computer: Linksklick wählen/ziehen, Rechtsklick Befehl, Mausrad Zoom</li>
+      </ul>
+      <p class="sub">Tipp: Kraftwerk → Raffinerie (Geld!) → Kaserne → Fahrzeugwerk. Achte auf genug Strom.</p>
+      <div class="btns"><button id="bHelpClose" class="big">OK</button></div>
+    </div>
+  </div>
+
+  <div id="rotate"><div>↻<br>Bitte Gerät quer halten</div></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
