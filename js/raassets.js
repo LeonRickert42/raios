@@ -5,7 +5,11 @@
 const RAA = (() => {
   const MIX_ORDER = ['conquer', 'temperat', 'hires', 'lores', 'local', 'sounds', 'speech', 'allies', 'russian'];
   const range = (pre, a, b, ext) => Array.from({ length: b - a + 1 }, (_, i) => `${pre}${a + i}${ext}`);
+  const VERSION = 2; // erhöhen, wenn neue Dateien benötigt werden -> Hinweis zum Neu-Import
   const SHPS = ['jeep', '2tnk', '3tnk', 'arty', 'harv', 'e1', 'e3',
+    '1tnk', '4tnk', 'e2', 'e4', 'apwr', 'fix', 'stek', 'tsla', 'apwrmake', 'fixmake', 'stekmake', 'tslamake',
+    '1tnkicon', '4tnkicon', 'e2icon', 'e4icon', 'apwricon', 'fixicon', 'stekicon', 'tslaicon',
+    'fire1', 'fire2', 'fire3', 'napalm2', 'clock', 'dd-bkgnd', 'dd-crnr', 'dd-left', 'dd-right', 'dd-top', 'dd-botm',
     'fact', 'powr', 'proc', 'tent', 'weap', 'weap2', 'dome', 'pbox', 'gun', 'silo',
     'factmake', 'powrmake', 'procmake', 'tentmake', 'weapmake', 'domemake', 'pboxmake', 'gunmake', 'silomake',
     'e1icon', 'e3icon', 'jeepicon', '2tnkicon', '3tnkicon', 'artyicon', 'harvicon', 'powricon', 'procicon',
@@ -16,10 +20,11 @@ const RAA = (() => {
     'kaboom12', 'kaboom15', 'kaboom22', 'kaboom25', 'kaboom30', ...range('dedman', 1, 6, ''),
     'placbldg', 'cashturn', 'ramenu1', 'scold1', 'build5',
     'conscmp1', 'unitrdy1', 'baseatk1', 'lopower1', 'nofunds1', 'train1', 'cancld1', 'onhold1', 'unitlst1',
-    'misnwon1', 'misnlst1', 'abldgin1', 'newopt1', 'strclst1', 'reinfor1'].map((n) => n + '.aud');
+    'misnwon1', 'misnlst1', 'abldgin1', 'newopt1', 'strclst1', 'reinfor1',
+    'tesla1', 'grenade1', 'firebl3', 'fixit1', 'bleep6', 'bleep13', 'keystrok', 'clock1'].map((n) => n + '.aud');
   const VOICE = ['ackno', 'affirm1', 'await1', 'ready', 'report1', 'yessir1', 'noprob', 'ugotit', 'vehic1', 'overout', 'roger', 'ritaway'];
   const VOICES = VOICE.flatMap((n) => [0, 1, 2, 3].map((v) => `${n}.v0${v}`));
-  const WANT = ['temperat.pal', ...SHPS, ...TEMS, ...AUDS, ...VOICES];
+  const WANT = ['temperat.pal', 'title.pcx', ...SHPS, ...TEMS, ...AUDS, ...VOICES];
 
   let files = null, pal = null, ready = false;
   const shpCache = {}, tmpCache = {}, frameCache = new Map(), audCache = {};
@@ -62,9 +67,10 @@ const RAA = (() => {
     const out = {};
     for (const w of WANT) for (const m of parsed) { const d = m.get(w); if (d) { out[w] = d.slice(); break; } }
     if (!out['temperat.pal'] || !out['e1.shp']) throw new Error('Wichtige Dateien fehlen (Palette/Infanterie).');
+    out.__v = VERSION;
     await idb('readwrite', (st) => st.put(out, 'data'));
     await load();
-    return Object.keys(out).length;
+    return Object.keys(out).length - 1;
   }
 
   async function load() {
@@ -76,7 +82,7 @@ const RAA = (() => {
     return true;
   }
   async function clear() { await idb('readwrite', (st) => st.delete('data')); files = null; ready = false; reset(); }
-  function reset() { for (const o of [shpCache, tmpCache, audCache]) for (const k in o) delete o[k]; frameCache.clear(); }
+  function reset() { for (const o of [shpCache, tmpCache, audCache, imgCache]) for (const k in o) delete o[k]; frameCache.clear(); }
 
   // ---------- Grafik ----------
   function shp(name) {
@@ -102,12 +108,12 @@ const RAA = (() => {
     }
     return (ramps[color] = p);
   }
-  function toCanvas(px, w, h, p) {
+  function toCanvas(px, w, h, p, opaque) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
     for (let i = 0; i < w * h; i++) {
-      const v = px[i]; if (!v) continue;
-      if (v === 4) { d[i * 4 + 3] = 110; continue; } // Schatten
+      const v = px[i]; if (!v && !opaque) continue;
+      if (v === 4 && !opaque) { d[i * 4 + 3] = 110; continue; } // Schatten
       d[i * 4] = p[v * 3]; d[i * 4 + 1] = p[v * 3 + 1]; d[i * 4 + 2] = p[v * 3 + 2]; d[i * 4 + 3] = 255;
     }
     x.putImageData(id, 0, 0);
@@ -123,6 +129,15 @@ const RAA = (() => {
       frameCache.set(key, c);
     }
     return c;
+  }
+  // PCX-Bild (eigene Palette) als Canvas
+  const imgCache = {};
+  function image(name) {
+    if (!(name in imgCache)) {
+      const f = files && files[name];
+      try { const p = f && RA.pcx(f); imgCache[name] = p ? toCanvas(p.px, p.w, p.h, p.pal || pal, true) : null; } catch (e) { console.warn(name, e); imgCache[name] = null; }
+    }
+    return imgCache[name];
   }
   function count(name) { const s = shp(name); return s ? s.frames.length : 0; }
   // Winkel (Bogenmaß, 0 = Osten, im Uhrzeigersinn) -> RA-Facing (0 = Norden, gegen den Uhrzeigersinn)
@@ -154,7 +169,8 @@ const RAA = (() => {
 
   return {
     get ready() { return ready; }, get pal() { return pal; },
-    importFiles, load, clear, frame, count, facing, tile, shp, palFor, audioBuffer, has, toCanvas,
+    get outdated() { return ready && files.__v !== VERSION; },
+    importFiles, load, clear, frame, count, facing, tile, shp, palFor, audioBuffer, has, toCanvas, image,
     MIRRORS: [
       'https://openra.baxxster.no/openra/ra-quickinstall.zip',
       'https://republic.community/hosted/files/command-and-conquer/openra/ra-quickinstall.zip',

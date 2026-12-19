@@ -55,12 +55,17 @@ const App = {
     const tgs = document.getElementById('toggles'); tgs.innerHTML = '';
     tgs.append(tg('sfx', '🔊 Effekte'), tg('voice', '🗣 Ansagen'));
     this.buildRA();
+    const $ = (id) => document.getElementById(id);
+    const menuSnd = () => { Audio2.unlock(); Audio2.play('click'); };
+    $('bSkirm').onclick = () => { menuSnd(); $('skirm').classList.add('show'); };
+    $('bBack').onclick = () => { menuSnd(); $('skirm').classList.remove('show'); };
+    $('bRA').onclick = () => { menuSnd(); $('raStatus').textContent = ''; $('raDlg').classList.add('show'); };
     document.getElementById('bStart').onclick = () => { Audio2.unlock(); this.start(); };
     document.getElementById('bResume').onclick = () => this.pause(false);
     document.getElementById('bQuit').onclick = () => this.toMenu();
     document.getElementById('bAgain').onclick = () => this.start();
     document.getElementById('bEndMenu').onclick = () => this.toMenu();
-    document.getElementById('bHelp').onclick = () => document.getElementById('help').classList.add('show');
+    document.getElementById('bHelp').onclick = () => { menuSnd(); document.getElementById('help').classList.add('show'); };
     document.getElementById('bHelpClose').onclick = () => document.getElementById('help').classList.remove('show');
     document.getElementById('bPauseHelp').onclick = () => document.getElementById('help').classList.add('show');
   },
@@ -70,10 +75,13 @@ const App = {
     const box = document.getElementById('raBox'), dlg = document.getElementById('raDlg');
     const st = document.getElementById('raStatus'), inp = document.getElementById('raFile');
     box.innerHTML = '';
+    this.applyRAStyle();
+    const hint = document.getElementById('raHint');
+    hint.textContent = !RAA.ready ? 'Tipp: Original-Grafik & Sound laden' : RAA.outdated ? 'Update: ZIP bitte neu importieren (neue Gebäude & Einheiten)' : '';
     const b = document.createElement('button');
-    b.className = RAA.ready ? 'on' : '';
-    b.textContent = RAA.ready ? '✔ Original Red-Alert-Grafik & Sound aktiv' : '🎨 Original Red-Alert-Grafik & Sound laden';
-    b.onclick = () => { Audio2.unlock(); st.textContent = ''; dlg.classList.add('show'); };
+    b.className = RAA.ready && !RAA.outdated ? 'on' : '';
+    b.textContent = !RAA.ready ? 'Noch nicht importiert' : RAA.outdated ? '⚠ Veraltet – bitte ZIP neu importieren' : '✔ Original-Grafik & Sound aktiv';
+    b.onclick = () => inp.click();
     box.appendChild(b);
     if (RAA.ready) {
       const d = document.createElement('button'); d.className = 'del'; d.textContent = '✕';
@@ -97,6 +105,25 @@ const App = {
     };
   },
 
+  // Original-Menügrafik (Titelbild, Dialograhmen, Blaupause) als CSS-Variablen
+  applyRAStyle() {
+    const root = document.documentElement.style, title = RAA.ready && RAA.image('title.pcx');
+    document.body.classList.toggle('ra', !!title);
+    if (!title) return;
+    root.setProperty('--ra-title', `url(${title.toDataURL()})`);
+    const bg = RAA.frame('dd-bkgnd', 0);
+    if (bg) root.setProperty('--ra-bkgnd', `url(${bg.toDataURL()})`);
+    const top = RAA.frame('dd-top', 0), bot = RAA.frame('dd-botm', 0), l = RAA.frame('dd-left', 0), r = RAA.frame('dd-right', 0);
+    const cs = [0, 1, 2, 3].map((i) => RAA.frame('dd-crnr', i));
+    if (!top || !bot || !l || !r || cs.some((c) => !c)) return;
+    const W = 23 * 2 + 64, H = 24 * 2 + 64, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(top, 0, 0, W, 16); x.drawImage(bot, 0, H - 16, W, 16);
+    x.drawImage(l, 0, 0, 14, H); x.drawImage(r, W - 14, 0, 14, H);
+    x.drawImage(cs[0], 0, 0); x.drawImage(cs[1], W - 23, 0); x.drawImage(cs[2], 0, H - 24); x.drawImage(cs[3], W - 23, H - 24);
+    root.setProperty('--ra-frame', `url(${c.toDataURL()})`);
+  },
+
   start() {
     localStorage.setItem('ic_settings', JSON.stringify(this.settings));
     const s = this.settings;
@@ -111,7 +138,7 @@ const App = {
     this.renderer.cam.zoom = Math.min(innerWidth, innerHeight) < 500 ? 1.5 : 1.8;
     this.renderer.centerOn(...this.game.center(hq));
     this.ui.selected = this.game.units.filter((u) => u.owner === 0);
-    for (const id of ['menu', 'end', 'pause']) document.getElementById(id).classList.remove('show');
+    for (const id of ['menu', 'skirm', 'end', 'pause']) document.getElementById(id).classList.remove('show');
     document.body.classList.add('ingame');
     this.paused = false; this.acc = 0;
     this.startTime = performance.now();

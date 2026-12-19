@@ -397,6 +397,7 @@ class Game {
     if (u.cooldown > 0) u.cooldown--;
     if (u.flash > 0) u.flash--;
     if (u.recoil > 0) u.recoil -= 0.25;
+    if (d.selfHeal && u.hp < u.maxHp * 0.5 && this.tick % 15 === 0) u.hp = Math.min(u.maxHp * 0.5, u.hp + u.maxHp * 0.01);
     if (d.harvester) { this.updateHarvester(u); return; }
     const o = u.order;
     const w = d.weapon && WEAPONS[d.weapon];
@@ -572,6 +573,16 @@ class Game {
       if (b.hp >= b.maxHp) b.repairing = false;
       else if (p.money >= cost) { p.money -= cost; b.hp = Math.min(b.maxHp, b.hp + amt); }
     }
+    if (d.repairs && this.tick % 8 === 0 && !(d.power < 0 && p.low)) {
+      b.fixing = false;
+      for (const u of this.units) {
+        if (u.owner !== b.owner || u.dead || UNITS[u.type].inf || u.hp >= u.maxHp || this.distTo(u.x, u.y, b) > TILE * 1.2) continue;
+        const cost = UNITS[u.type].cost * 0.01 * 0.5;
+        if (p.money < cost) break;
+        p.money -= cost; u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.02); b.fixing = true;
+        if (this.tick % 32 === 0) this.effects.push({ kind: 'spark', x: u.x + (Math.random() - 0.5) * 10, y: u.y - 4, t: 0, life: 8 });
+      }
+    }
     if (d.weapon) {
       if (b.cooldown > 0) b.cooldown--;
       if (d.power < 0 && p.low) return;
@@ -596,8 +607,9 @@ class Game {
     src.cooldown = w.rof;
     const [sx0, sy0] = this.center(src);
     const ang = src.kind === 'u' ? (UNITS[src.type].turret ? src.tAngle : src.angle) : src.angle;
-    const len = src.kind === 'u' ? (UNITS[src.type].inf ? 6 : UNITS[src.type].big ? 16 : 13) : 12;
-    const sx = sx0 + Math.cos(ang) * len, sy = sy0 + Math.sin(ang) * len;
+    const coil = src.kind === 'b' && w.proj === 'zap';
+    const len = coil ? 0 : src.kind === 'u' ? (UNITS[src.type].inf ? 6 : UNITS[src.type].big ? 16 : 13) : 12;
+    const sx = sx0 + Math.cos(ang) * len, sy = sy0 + Math.sin(ang) * len - (coil ? 18 : src.kind === 'b' && src.h > 1 && src.w === 1 ? 14 : 0);
     const [tx, ty] = this.center(t);
     src.flash = 3; src.recoil = 2;
     this.emit('shot', { snd: w.snd, ra: w.ra, x: sx, y: sy, owner: src.owner });
@@ -606,6 +618,12 @@ class Game {
       this.effects.push({ kind: 'tracer', x: sx, y: sy, x2: tx + jx, y2: ty + jy, t: 0, life: 4 });
       this.effects.push({ kind: 'spark', x: tx + jx, y: ty + jy, t: 0, life: 6 });
       this.damage(t, w, src.owner);
+      return;
+    }
+    if (w.proj === 'zap' || w.proj === 'flame') {
+      this.effects.push({ kind: w.proj, x: sx, y: sy, x2: tx, y2: ty, t: 0, life: w.proj === 'zap' ? 12 : 14, seed: (Math.random() * 1e4) | 0 });
+      if (w.splash) this.impact({ x: tx, y: ty, w, owner: src.owner }, t);
+      else this.damage(t, w, src.owner);
       return;
     }
     const mkp = (delay, off) => ({
@@ -639,8 +657,9 @@ class Game {
   impact(p, tgt) {
     p.done = true;
     const w = p.w;
-    this.effects.push({ kind: 'boom', x: p.x, y: p.y, t: 0, life: w.splash ? 22 : 14, size: w.splash ? 1.6 : 0.8 });
-    this.emit('impact', { x: p.x, y: p.y, big: !!w.splash });
+    if (w.boom === 'fire') this.effects.push({ kind: 'fire', x: p.x, y: p.y, t: 0, life: 30 });
+    else this.effects.push({ kind: 'boom', x: p.x, y: p.y, t: 0, life: w.splash ? 22 : 14, size: w.splash ? (w.splash < 1 ? 1.2 : 1.6) : 0.8 });
+    this.emit('impact', { x: p.x, y: p.y, big: !!w.splash && !w.boom });
     if (w.splash) {
       const r = w.splash * TILE;
       this.unitsNear(p.x, p.y, r, (u) => {
@@ -650,7 +669,7 @@ class Game {
       });
       for (const b of this.buildings) if (!b.dead && this.enemies(p.owner, b.owner) && this.distTo(p.x, p.y, b) <= r * 0.5) this.damage(b, w, p.owner);
       const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
-      if (this.map.inside(tx, ty) && this.decals.length < 400) this.decals.push({ x: p.x, y: p.y, r: 6 + Math.random() * 4 });
+      if (!w.boom && w.splash >= 1 && this.map.inside(tx, ty) && this.decals.length < 400) this.decals.push({ x: p.x, y: p.y, r: 6 + Math.random() * 4 });
     } else if (tgt && !tgt.dead) this.damage(tgt, w, p.owner);
   }
 

@@ -41,6 +41,8 @@ const Audio2 = (() => {
     ready: (t) => { [523, 659, 784].forEach((f, i) => tone(t + i * 0.08, f, 0, 0.12, 0.08, 'square')); },
     alert: (t) => { for (let i = 0; i < 3; i++) tone(t + i * 0.22, 880, 660, 0.18, 0.1, 'sawtooth'); },
     money: (t) => tone(t, 1500, 1800, 0.04, 0.03, 'square'),
+    zap: (t, v) => { tone(t, 1800, 120, 0.5, 0.12 * v, 'sawtooth'); nz(t, 0.5, 0.35 * v, 3000, 'highpass', 1); },
+    flame: (t, v) => nz(t, 0.5, 0.45 * v, 700, 'bandpass', 0.7),
   };
   let voices = null;
   function say(text) {
@@ -58,7 +60,7 @@ const Audio2 = (() => {
   const RA_SFX = {
     boom: ['kaboom12', 'kaboom25', 'kaboom15'], bigboom: ['kaboom22', 'kaboom30'], death: ['dedman1', 'dedman2', 'dedman3', 'dedman4', 'dedman5', 'dedman6'],
     click: ['ramenu1'], deny: ['scold1'], place: ['placbldg'], money: ['cashturn'], ready: [], alert: [],
-    mg: ['gun11'], rocket: ['missile6'], cannon: ['cannon1'], arty: ['tank5'],
+    mg: ['gun11'], rocket: ['missile6'], cannon: ['cannon1'], arty: ['tank5'], zap: ['tesla1'], flame: ['firebl3'],
   };
   const ACK = ['ackno', 'affirm1', 'roger', 'ugotit', 'noprob', 'overout', 'ritaway', 'yessir1'];
   let evaSrc = null, evaLast = {}, ackT = 0;
@@ -320,6 +322,8 @@ class UI {
     if (!sel.length) return;
     const enemy = this.pickUnit(wx, wy, false) || (() => { const b = this.pickBuilding(wx, wy); return b && g.enemies(0, b.owner) ? b : null; })();
     const harv = sel.filter((u) => UNITS[u.type].harvester), army = sel.filter((u) => !UNITS[u.type].harvester);
+    const dep = !enemy && this.pickBuilding(wx, wy);
+    if (dep && dep.owner === 0 && dep.type === 'depot') { wx = (dep.tx + 1.5) * TILE; wy = (dep.ty + dep.h + 0.5) * TILE; this.flash('Fahrzeuge zur Reparatur'); }
     if (enemy && army.length) {
       g.orderAttack(army, enemy);
       g.effects.push({ kind: 'ping', x: wx, y: wy, t: 0, life: 20, color: '#ff5040' });
@@ -487,11 +491,40 @@ class UI {
       el.className = 'tab' + (t.id === this.tab ? ' on' : '');
       el.dataset.tab = t.id;
       el.innerHTML = `<span>${t.label}</span><i></i>`;
-      const go = (e) => { e.preventDefault(); this.tab = t.id; this.buildTabs(); this.buildItems(); Audio2.play('click'); };
+      const go = (e) => { e.preventDefault(); if (this.newItems && this.tab !== t.id) for (const k of [...this.newItems]) if (k.startsWith(this.tab + ':')) this.newItems.delete(k); this.tab = t.id; this.buildTabs(); this.buildItems(); Audio2.play('click'); };
       el.addEventListener('touchstart', go, { passive: false });
       el.addEventListener('mousedown', go);
       tabs.appendChild(el);
     }
+  }
+
+  // Wie in Red Alert: nur freigeschaltete Optionen erscheinen in der Leiste
+  visibleItems(tab) {
+    const g = this.g, p = g.players[0];
+    return tab.items.filter((type) => {
+      const def = tab.kind === 'unit' ? UNITS[type] : BUILDINGS[type];
+      if (tab.kind === 'unit' ? p.queues[tab.id].some((q) => q.type === type) : (p.ready[tab.id] === type || (p.queues[tab.id] && p.queues[tab.id].type === type))) return true;
+      return g.reqMet(0, def) && (tab.kind === 'unit' ? g.has(0, def.from) : g.has(0, 'hq'));
+    });
+  }
+
+  // Neue Bauoptionen erkennen -> EVA-Ansage, Tab markieren
+  checkUnlocks() {
+    const now = new Set();
+    for (const t of BUILD_TABS) for (const type of this.visibleItems(t)) now.add(t.id + ':' + type);
+    const fresh = !this.avail || this.availGame !== this.g;
+    const added = fresh ? [] : [...now].filter((k) => !this.avail.has(k));
+    const changed = fresh || added.length || [...this.avail].some((k) => !now.has(k));
+    this.avail = now; this.availGame = this.g;
+    if (fresh) { this.newItems = new Set(); return false; }
+    if (added.length) {
+      for (const k of added) this.newItems.add(k);
+      const names = added.map((k) => { const [tab, type] = k.split(':'); return (tab === 'inf' || tab === 'veh' ? UNITS : BUILDINGS)[type].name; });
+      Audio2.eva('newopt1', 'Neue Bauoptionen', 1);
+      this.flash('Neu verfügbar: ' + names.join(', '));
+    }
+    if (changed) this.buildItems();
+    return changed;
   }
 
   buildItems() {
@@ -499,10 +532,16 @@ class UI {
     const box = document.getElementById('items');
     box.innerHTML = '';
     const tab = BUILD_TABS.find((t) => t.id === this.tab);
-    for (const type of tab.items) {
+    if (!this.avail || this.availGame !== this.g) this.checkUnlocks();
+    const list = this.visibleItems(tab);
+    if (!list.length) {
+      const need = { base: 'Bauhof', def: 'Kaserne', inf: 'Kaserne', veh: 'Waffenfabrik' }[tab.id];
+      box.innerHTML = `<div class="empty">Noch nichts verfügbar.<br>Benötigt: ${need}</div>`;
+    }
+    for (const type of list) {
       const def = tab.kind === 'unit' ? UNITS[type] : BUILDINGS[type];
       const el = document.createElement('div');
-      el.className = 'item';
+      el.className = 'item' + (this.newItems && this.newItems.has(tab.id + ':' + type) ? ' new' : '');
       el.dataset.type = type;
       const icon = this.icon(type, tab.kind);
       el.appendChild(icon);
@@ -533,6 +572,7 @@ class UI {
 
   itemTap(tab, type) {
     const g = this.g, p = g.players[0];
+    if (this.newItems && this.newItems.delete(tab.id + ':' + type)) { const el = document.querySelector(`#items .item[data-type="${type}"]`); if (el) el.classList.remove('new'); }
     if (tab.kind === 'building' && p.ready[tab.id] === type) { this.startPlace(tab.id); Audio2.play('click'); return; }
     if (g.queue(0, tab.id, type)) { Audio2.play('click'); Audio2.eva(tab.kind === 'unit' ? 'train1' : 'abldgin1', null, 1); }
     else {
@@ -570,6 +610,7 @@ class UI {
 
   refreshItems() {
     const g = this.g; if (!g) return;
+    this.checkUnlocks();
     const p = g.players[0];
     const tab = BUILD_TABS.find((t) => t.id === this.tab);
     for (const el of document.querySelectorAll('#items .item')) {
@@ -600,6 +641,7 @@ class UI {
       let flag = false;
       if (id === 'base' || id === 'def') flag = !!p.ready[id];
       t.classList.toggle('flag', flag);
+      t.classList.toggle('new', !!this.newItems && id !== this.tab && [...this.newItems].some((k) => k.startsWith(id + ':')));
       t.querySelector('i').style.width = (() => {
         const q = p.queues[id];
         if (Array.isArray(q)) return q.length ? `${(q[0].progress / UNITS[q[0].type].time) * 100}%` : '0';

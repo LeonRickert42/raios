@@ -49,18 +49,29 @@
   </div>
 
   <div id="menu" class="overlay show">
-    <div class="panel">
-      <h1>RA<span>IOS</span></h1>
-      <p class="sub">Echtzeit-Strategie · Gefecht gegen Bots</p>
+    <div id="title">
+      <div class="logo"><b>RA<span>IOS</span></b><small>Echtzeit-Strategie</small></div>
+      <div class="mbox">
+        <button id="bSkirm" class="mb">Gefecht starten</button>
+        <button id="bRA" class="mb">Original-Dateien</button>
+        <button id="bHelp" class="mb">Steuerung</button>
+        <div id="raHint"></div>
+      </div>
+      <div class="ver">RAIOS · Gefecht gegen Bots</div>
+    </div>
+  </div>
+
+  <div id="skirm" class="overlay">
+    <div class="panel dd">
+      <h2>Gefecht</h2>
       <div id="opts"></div>
       <div id="toggles"></div>
-      <div id="raBox"></div>
-      <div class="btns"><button id="bHelp" class="ghost">Steuerung</button><button id="bStart" class="big">GEFECHT STARTEN</button></div>
+      <div class="btns"><button id="bBack" class="ghost">Zurück</button><button id="bStart" class="big">Gefecht starten</button></div>
     </div>
   </div>
 
   <div id="raDlg" class="overlay">
-    <div class="panel small scroll">
+    <div class="panel dd small scroll">
       <h2>Original Red Alert</h2>
       <p class="txt">EA hat <b>Command &amp; Conquer: Red Alert</b> 2008 als Freeware freigegeben. Die Original-Grafiken, Sounds und EVA-Ansagen dürfen aber nicht in dieser App mitverteilt werden – deshalb holst du sie dir (wie bei OpenRA) selbst:</p>
       <ol class="txt">
@@ -69,20 +80,21 @@
       </ol>
       <p class="txt dim">Die Dateien bleiben nur auf deinem Gerät. Tipp: Importiere direkt in der installierten App (Home-Bildschirm), da Safari und die App getrennten Speicher haben.</p>
       <input id="raFile" type="file" multiple hidden>
+      <div id="raBox"></div>
       <div id="raStatus" class="txt"></div>
       <div class="btns"><button id="raClose" class="ghost">Schließen</button><button id="raPick" class="big">Datei wählen</button></div>
     </div>
   </div>
 
   <div id="pause" class="overlay">
-    <div class="panel small">
+    <div class="panel dd small">
       <h2>PAUSE</h2>
       <div class="btns col"><button id="bResume" class="big">Weiter</button><button id="bPauseHelp" class="ghost">Steuerung</button><button id="bQuit" class="ghost">Aufgeben / Hauptmenü</button></div>
     </div>
   </div>
 
   <div id="end" class="overlay">
-    <div class="panel small">
+    <div class="panel dd small">
       <h2 id="endTitle">SIEG</h2>
       <p id="endStats"></p>
       <div class="btns col"><button id="bAgain" class="big">Neues Gefecht</button><button id="bEndMenu" class="ghost">Hauptmenü</button></div>
@@ -90,7 +102,7 @@
   </div>
 
   <div id="help" class="overlay">
-    <div class="panel scroll">
+    <div class="panel dd scroll">
       <h2>Steuerung</h2>
       <ul>
         <li><b>Ziehen</b> mit einem Finger: Karte verschieben · <b>Zwei Finger</b>: zoomen</li>
@@ -103,7 +115,15 @@
         <li><b>Minikarte</b> antippen: Ansicht springen</li>
         <li>Am Computer: Linksklick wählen/ziehen, Rechtsklick Befehl, Mausrad Zoom</li>
       </ul>
-      <p class="sub">Tipp: Kraftwerk → Raffinerie (Geld!) → Kaserne → Fahrzeugwerk. Achte auf genug Strom.</p>
+      <h3>Technologie-Baum</h3>
+      <ul>
+        <li>Wie im Original wird die Bauleiste nach und nach freigeschaltet – EVA meldet „Neue Bauoptionen“, neue Symbole leuchten.</li>
+        <li><b>Kraftwerk</b> → Kaserne, Raffinerie · <b>Raffinerie</b> → Waffenfabrik, Radar · <b>Kaserne</b> → Bunker</li>
+        <li><b>Waffenfabrik</b> → Großkraftwerk, Reparaturwerk, Geschützturm · <b>Radar</b> → Flammenwerfer, Schwerer Panzer, Artillerie</li>
+        <li><b>Waffenfabrik + Radar</b> → Technologiezentrum → Tesla-Spule, Mammutpanzer</li>
+        <li><b>Reparaturwerk</b>: Fahrzeuge auswählen und das Werk antippen – sie werden (gegen Geld) repariert.</li>
+      </ul>
+      <p class="sub">Tipp: Kraftwerk → Raffinerie (Geld!) → Kaserne → Waffenfabrik. Achte auf genug Strom.</p>
       <div class="btns"><button id="bHelpClose" class="big">OK</button></div>
     </div>
   </div>

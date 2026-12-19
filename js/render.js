@@ -210,8 +210,16 @@ class Renderer {
     for (const e of g.effects) {
       if (e.t < 0) continue;
       const f = e.t / e.life;
+      if (e.kind === 'zap') { this.drawZap(e, f); continue; }
+      if (e.kind === 'flame') { this.drawFlame(e, f); continue; }
       if (ra && this.drawEffectRA(e, f)) continue;
-      if (e.kind === 'tracer') {
+      if (e.kind === 'fire') {
+        for (let k = 0; k < 3; k++) {
+          const r = (3 + k * 2) * (1 - f * 0.6), dy = -f * 8 - k * 2;
+          ctx.fillStyle = `rgba(255,${200 - k * 60},${60 - k * 20},${(1 - f) * (0.8 - k * 0.2)})`;
+          ctx.beginPath(); ctx.arc(e.x + Math.sin(e.t + k) * 2, e.y + dy, r, 0, 7); ctx.fill();
+        }
+      } else if (e.kind === 'tracer') {
         ctx.strokeStyle = `rgba(255,240,150,${1 - f})`; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + (e.x2 - e.x) * 0.9, e.y + (e.y2 - e.y) * 0.9); ctx.stroke();
       } else if (e.kind === 'spark') {
@@ -252,16 +260,44 @@ class Renderer {
     const anim = (name) => { const n = RAA.count(name); return n ? this.spr(name, Math.min(n - 1, Math.floor(f * n)), null, e.x, e.y - (name === 'fball1' ? 8 : 0)) : false; };
     if (e.kind === 'boom') return anim(e.size >= 1.5 ? 'art-exp1' : e.size >= 1.2 ? 'fball1' : 'veh-hit1');
     if (e.kind === 'spark') return anim('piff');
+    if (e.kind === 'fire') return anim(['fire1', 'fire2', 'fire3'][(e.x + e.y) % 3 | 0]) || anim('napalm2');
     if (e.kind === 'blood' && e.utype) {
-      const name = e.utype === 'rocketeer' ? 'e3' : 'e1', n = RAA.count(name);
-      if (n < 390) return false;
+      const name = RA_UNIT[e.utype], seq = RA_INF[name], n = RAA.count(name);
+      if (!seq || n < seq[2] + 8) return false;
       const k = Math.min(7, Math.floor(f * 14));
       this.ctx.globalAlpha = f > 0.8 ? (1 - f) * 5 : 1;
-      this.spr(name, 382 + k, e.color, e.x, e.y - 6);
+      this.spr(name, seq[2] + k, e.color, e.x, e.y - 6);
       this.ctx.globalAlpha = 1;
       return true;
     }
     return false;
+  }
+
+  drawZap(e, f) {
+    const c = this.ctx;
+    let seed = e.seed + (e.t >> 1);
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280 - 0.5; };
+    const dx = e.x2 - e.x, dy = e.y2 - e.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, seg = Math.max(4, L / 10 | 0);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
+    for (const [w, col] of [[5, `rgba(80,120,255,${0.45 * (1 - f)})`], [2.2, `rgba(170,200,255,${1 - f})`], [1, `rgba(255,255,255,${1 - f})`]]) {
+      c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(e.x, e.y);
+      const s0 = seed;
+      for (let i = 1; i < seg; i++) { const k = i / seg, o = rnd() * 14; c.lineTo(e.x + dx * k + nx * o, e.y + dy * k + ny * o); }
+      seed = s0;
+      c.lineTo(e.x2, e.y2); c.stroke();
+    }
+    c.restore();
+  }
+
+  drawFlame(e, f) {
+    const c = this.ctx, dx = e.x2 - e.x, dy = e.y2 - e.y;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {
+      const k = (i / 8) * Math.min(1, f * 3), r = 2 + k * 5;
+      c.fillStyle = `rgba(255,${190 - k * 120},${50},${(1 - f) * 0.55})`;
+      c.beginPath(); c.arc(e.x + dx * k + Math.sin(i * 3 + e.t) * 1.5, e.y + dy * k - k * 3, r, 0, 7); c.fill();
+    }
+    c.restore();
   }
 
   everSeen(b) {
@@ -388,6 +424,42 @@ class Renderer {
         c.restore();
         break;
       }
+      case 'apower': {
+        for (const [ox, oy] of [[16, 20], [36, 20], [26, 44]]) {
+          c.fillStyle = dark; c.beginPath(); c.arc(x + ox, y + oy, 10, 0, 7); c.fill();
+          c.fillStyle = light; c.beginPath(); c.arc(x + ox, y + oy, 7, 0, 7); c.fill();
+          c.fillStyle = '#333'; c.beginPath(); c.arc(x + ox, y + oy, 4, 0, 7); c.fill();
+          if (!lowP) { const f = ((t + ox * 3) % 40) / 40; c.fillStyle = `rgba(230,230,230,${0.5 * (1 - f)})`; c.beginPath(); c.arc(x + ox, y + oy - 4 - f * 14, 3 + f * 5, 0, 7); c.fill(); }
+        }
+        c.fillStyle = '#ffd24a'; c.fillRect(x + 50, y + 8, 14, 5); c.fillRect(x + 50, y + 16, 14, 5);
+        c.fillStyle = col; c.fillRect(x + 48, y + h - 12, 18, 6);
+        break;
+      }
+      case 'depot': {
+        c.fillStyle = '#3e4246'; c.beginPath(); c.moveTo(x + w / 2, y + 4); c.lineTo(x + w - 4, y + h / 2); c.lineTo(x + w / 2, y + h - 4); c.lineTo(x + 4, y + h / 2); c.fill();
+        c.strokeStyle = (b.fixing && (t >> 2) % 2) ? '#7cf' : '#ffd24a'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#5a6068'; c.fillRect(x + w / 2 - 9, y + h / 2 - 9, 18, 18);
+        c.fillStyle = col; c.fillRect(x + w / 2 - 6, y + h / 2 - 2, 12, 4);
+        break;
+      }
+      case 'tech': {
+        c.fillStyle = dark; c.fillRect(x + 4, y + 6, w - 8, h - 12);
+        c.fillStyle = mid; c.fillRect(x + 8, y + 10, w - 16, h - 22);
+        c.fillStyle = '#9cd'; for (let i = 0; i < 5; i++) c.fillRect(x + 12 + i * 10, y + 14, 6, 4);
+        c.fillStyle = light; c.beginPath(); c.arc(x + w - 16, y + 14, 8, 0, 7); c.fill();
+        c.fillStyle = (t >> 3) % 2 ? '#7f7' : '#262'; c.fillRect(x + 12, y + h - 18, 4, 4);
+        c.fillStyle = col; c.fillRect(x + 8, y + h - 10, w - 16, 4);
+        break;
+      }
+      case 'tesla': {
+        c.fillStyle = '#5a5e62'; c.fillRect(x + 4, y + h - 14, 16, 12);
+        c.fillStyle = col; c.fillRect(x + 4, y + h - 6, 16, 3);
+        c.fillStyle = '#8a7a5a'; c.fillRect(x + 9, y + 10, 6, h - 22);
+        for (let i = 0; i < 4; i++) { c.fillStyle = '#b08040'; c.fillRect(x + 7, y + 14 + i * 6, 10, 2); }
+        c.fillStyle = '#9aa'; c.beginPath(); c.arc(x + 12, y + 8, 6, 0, 7); c.fill();
+        if (WEAPONS.tesla.rof - b.cooldown < 18) { c.fillStyle = 'rgba(160,190,255,.8)'; c.beginPath(); c.arc(x + 12, y + 8, 8, 0, 7); c.fill(); }
+        break;
+      }
       case 'pillbox': {
         c.fillStyle = '#6d6a60'; c.beginPath(); c.arc(x + 12, y + 12, 11, 0, 7); c.fill();
         c.fillStyle = '#85827a'; c.beginPath(); c.arc(x + 12, y + 11, 8, 0, 7); c.fill();
@@ -431,13 +503,15 @@ class Renderer {
     let i = 0;
     if (b.type === 'turret') i = RAA.facing(b.angle, 32) + (dmg ? 64 : 0);
     else if (b.type === 'barracks') i = ((t >> 3) % (n >> 1)) + (dmg ? n >> 1 : 0);
+    else if (b.type === 'depot') i = (b.fixing ? 1 + ((t >> 2) % 6) : 0) + (dmg ? 7 : 0);
+    else if (b.type === 'tesla') { const k = WEAPONS.tesla.rof - b.cooldown; i = (k < 18 ? 1 + Math.min(8, k >> 1) : 0) + (dmg ? 10 : 0); }
     else if (dmg) i = n >> 1;
     at(name, i);
     if (b.type === 'factory') at('weap2', dmg ? 4 : 0);
     const lowP = BUILDINGS[b.type].power < 0 && g.players[b.owner].low;
     if (lowP && (t >> 4) % 2) { c.fillStyle = '#ffd24a'; c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillText('⚡', x + w / 2, y + 12); }
     if (b.primary && b.owner === 0) { c.fillStyle = '#fff'; c.font = 'bold 9px system-ui'; c.textAlign = 'left'; c.fillText('★', x + 3, y + 11); }
-    if (b.flash && BUILDINGS[b.type].weapon) {
+    if (b.flash && BUILDINGS[b.type].weapon && b.type !== 'tesla') {
       const fx = x + w / 2 + Math.cos(b.angle) * 12, fy = y + h / 2 + Math.sin(b.angle) * 12;
       this.spr('piffpiff', t % 4, null, fx, fy);
     }
@@ -453,7 +527,8 @@ class Renderer {
       const f8 = RAA.facing(u.angle, 8);
       if (u.flash === 3) u.shotT = t;
       let i = f8;
-      if (u.shotT != null && t - u.shotT < 16) i = 64 + f8 * 8 + ((t - u.shotT) >> 1);
+      const [sh, len] = RA_INF[name] || RA_INF.e1;
+      if (u.shotT != null && t - u.shotT < len * 2) i = sh + f8 * len + ((t - u.shotT) >> 1);
       else if (u.moving) i = 16 + f8 * 6 + ((t + u.id) >> 2) % 6;
       return this.spr(name, i, col, x, y - 6);
     }
@@ -479,13 +554,15 @@ class Renderer {
       c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(1, 4, 4, 2, 0, 0, 7); c.fill();
       c.rotate(u.angle);
       c.fillStyle = '#222'; c.fillRect(1, 1, u.type === 'rocketeer' ? 9 : 7, 1.6);
+      if (u.type === 'flamer') { c.fillStyle = '#a63'; c.fillRect(-4, -2, 3, 4); }
+      if (u.type === 'grenadier') { c.fillStyle = '#4a5'; c.beginPath(); c.arc(-1, -3, 1.6, 0, 7); c.fill(); }
       if (u.type === 'rocketeer') { c.fillStyle = '#556'; c.fillRect(-2, -3.5, 9, 2.4); }
       c.fillStyle = col; c.beginPath(); c.ellipse(0, bob * 0.3, 3.4, 4, 0, 0, 7); c.fill();
       c.fillStyle = '#e8c39e'; c.beginPath(); c.arc(0.5, 0, 1.9, 0, 7); c.fill();
       if (u.flash) { c.fillStyle = '#ffe680'; c.fillRect(8, 0, 3, 3); }
       c.restore(); return;
     }
-    const L = d.big ? 13 : u.type === 'scout' ? 9 : 11, W = d.big ? 9.5 : u.type === 'scout' ? 6 : 7.5;
+    const L = u.type === 'mammoth' ? 15 : d.big ? 13 : u.type === 'scout' ? 9 : u.type === 'ltank' ? 9.5 : 11, W = u.type === 'mammoth' ? 11 : d.big ? 9.5 : u.type === 'scout' ? 6 : u.type === 'ltank' ? 6.5 : 7.5;
     c.fillStyle = 'rgba(0,0,0,.3)'; c.save(); c.rotate(u.angle); c.fillRect(-L + 2, -W + 3, L * 2, W * 2); c.restore();
     c.rotate(u.angle);
     if (u.type === 'scout') {
@@ -523,7 +600,7 @@ class Renderer {
       c.rotate(u.tAngle - u.angle);
       const rec = u.recoil || 0;
       c.fillStyle = '#2b2b2b';
-      if (u.type === 'heavy') { c.fillRect(2 - rec, -3.2, 15, 2.4); c.fillRect(2 - rec, 0.8, 15, 2.4); }
+      if (u.type === 'heavy' || u.type === 'mammoth') { c.fillRect(2 - rec, -3.2, 15, 2.4); c.fillRect(2 - rec, 0.8, 15, 2.4); }
       else c.fillRect(2 - rec, -1.3, 13, 2.6);
       c.fillStyle = shade(col, -0.35); c.beginPath(); c.arc(0, 0, d.big ? 6.5 : 5, 0, 7); c.fill();
       c.fillStyle = shade(col, 0.1); c.beginPath(); c.arc(-1, -1, d.big ? 4 : 3, 0, 7); c.fill();
@@ -533,8 +610,10 @@ class Renderer {
   }
 }
 
-const RA_UNIT = { rifle: 'e1', rocketeer: 'e3', scout: 'jeep', tank: '2tnk', heavy: '3tnk', artillery: 'arty', harvester: 'harv' };
-const RA_BLD = { hq: 'fact', power: 'powr', refinery: 'proc', barracks: 'tent', factory: 'weap', radar: 'dome', silo: 'silo', pillbox: 'pbox', turret: 'gun' };
+const RA_UNIT = { rifle: 'e1', grenadier: 'e2', rocketeer: 'e3', flamer: 'e4', scout: 'jeep', ltank: '1tnk', tank: '2tnk', heavy: '3tnk', artillery: 'arty', harvester: 'harv', mammoth: '4tnk' };
+const RA_BLD = { hq: 'fact', power: 'powr', refinery: 'proc', barracks: 'tent', factory: 'weap', radar: 'dome', silo: 'silo', pillbox: 'pbox', turret: 'gun', apower: 'apwr', depot: 'fix', tech: 'stek', tesla: 'tsla' };
+// Infanterie-Animationen (Startbild Schießen, Länge, Sterben) laut OpenRA-Sequenzen
+const RA_INF = { e1: [64, 8, 382], e2: [64, 20, 416], e3: [64, 8, 304], e4: [64, 16, 416] };
 
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);

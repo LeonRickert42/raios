@@ -8,7 +8,7 @@ class BotAI {
     this.waveBase = diff === 'easy' ? 7 : diff === 'hard' ? 5 : 6;
     this.wave = 0;
     this.nextAttack = (diff === 'easy' ? 7 : diff === 'hard' ? 3 : 5) * 60 * TICKS_PER_SEC;
-    this.order = ['power', 'refinery', 'barracks', 'power', 'factory', 'refinery', 'power', 'pillbox', 'radar', 'power', 'turret', 'pillbox', 'power', 'turret', 'refinery', 'factory', 'power', 'turret'];
+    this.order = ['power', 'refinery', 'barracks', 'power', 'factory', 'refinery', 'power', 'pillbox', 'radar', 'apower', 'turret', 'pillbox', 'depot', 'tech', 'apower', 'turret', 'tesla', 'refinery', 'factory', 'apower', 'tesla', 'turret'];
     this.offset = (Math.random() * this.think) | 0;
   }
 
@@ -31,15 +31,16 @@ class BotAI {
     const g = this.g, p = this.p;
     if (p.queues.base || p.ready.base || !g.has(this.pid, 'hq')) return;
     let next = null;
-    if (p.prod - p.use < 20 && (p.counts.power || 0) < 12) next = 'power';
+    if (p.prod - p.use < 20 && (p.counts.power || 0) + (p.counts.apower || 0) < 12) next = g.reqMet(this.pid, BUILDINGS.apower) && p.money > 600 ? 'apower' : 'power';
     if (!next) {
       const have = {};
       for (const t of this.order) {
         have[t] = (have[t] || 0) + 1;
-        if ((p.counts[t] || 0) < have[t]) { next = t; break; }
+        if ((p.counts[t] || 0) < have[t]) { if (g.reqMet(this.pid, BUILDINGS[t])) next = t; break; }
       }
     }
-    if (!next && p.money > 2500) next = ['turret', 'power', 'factory', 'barracks'][(Math.random() * 4) | 0];
+    if (!next && p.money > 2500) next = ['turret', 'apower', 'factory', 'barracks', 'tesla'][(Math.random() * 5) | 0];
+    if (next && !g.reqMet(this.pid, BUILDINGS[next])) next = null;
     if (!next) return;
     const tab = BUILDINGS[next].defense ? 'def' : 'base';
     if (tab === 'def') { if (!p.queues.def && !p.ready.def) g.queue(this.pid, 'def', next); }
@@ -71,7 +72,7 @@ class BotAI {
         // Abstand zu anderen Gebäuden lassen (Fahrwege)
         let crowd = false;
         for (let y = ty - 1; y <= ty + d.h && !crowd; y++) for (let x = tx - 1; x <= tx + d.w; x++) if (g.map.inside(x, y) && g.map.bld[g.map.idx(x, y)] >= 0) { crowd = true; break; }
-        if (crowd && type !== 'pillbox' && type !== 'turret') continue;
+        if (crowd && !d.defense) continue;
         let score = r;
         if (d.defense) score = -Math.hypot(tx - cx, ty - cy) + Math.hypot(tx - mapC[0], ty - mapC[1]) * 0.8;
         if (type === 'refinery') { const o = g.findOre({ x: (tx + 1) * TILE, y: (ty + 1) * TILE }); score = o ? Math.hypot(o[0] - tx, o[1] - ty) : 99; }
@@ -90,11 +91,14 @@ class BotAI {
     }
     const reserve = p.queues.base ? 300 : 0;
     if (g.has(this.pid, 'barracks') && p.queues.inf.length < 2 && p.money > 150 + reserve) {
-      g.queue(this.pid, 'inf', Math.random() < 0.45 ? 'rocketeer' : 'rifle');
+      const inf = ['rifle', 'rifle', 'grenadier', 'rocketeer', 'rocketeer'];
+      if (g.has(this.pid, 'radar')) inf.push('flamer');
+      g.queue(this.pid, 'inf', inf[(Math.random() * inf.length) | 0]);
     }
     if (g.has(this.pid, 'factory') && p.queues.veh.length < 2 && p.money > 900 + reserve) {
-      const opts = ['tank', 'tank', 'scout'];
+      const opts = ['tank', 'tank', 'ltank', 'scout'];
       if (g.has(this.pid, 'radar')) opts.push('heavy', 'heavy', 'artillery');
+      if (g.has(this.pid, 'tech')) opts.push('mammoth', 'mammoth');
       g.queue(this.pid, 'veh', opts[(Math.random() * opts.length) | 0]);
     }
     // Sammelpunkt vor der Basis

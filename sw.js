@@ -1,4 +1,4 @@
-const CACHE = 'raios-v3';
+const CACHE = 'raios-v4';
 const ASSETS = [
   './',
   'index.html',

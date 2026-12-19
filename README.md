@@ -19,21 +19,33 @@ EA hat *Command & Conquer: Red Alert* 2008 als Freeware veröffentlicht. Die Dat
    [Quelle 1](https://openra.baxxster.no/openra/ra-quickinstall.zip) ·
    [Quelle 2](https://republic.community/hosted/files/command-and-conquer/openra/ra-quickinstall.zip) ·
    [Quelle 3](https://openra.0x47.net/ra-quickinstall.zip)
-2. Öffne RAIOS (am besten die installierte App vom Home-Bildschirm) → **„🎨 Original Red-Alert-Grafik & Sound laden“** → **Datei wählen** → ZIP aus „Downloads“ wählen.
+2. Öffne RAIOS (am besten die installierte App vom Home-Bildschirm) → **„Original-Dateien“** → **Datei wählen** → ZIP aus „Downloads“ wählen.
 
 Die App liest die Original-Formate (MIX inkl. verschlüsselter Archive, SHP, TMP, PAL, AUD) direkt im Browser und speichert nur die benötigten Dateien lokal auf deinem Gerät (IndexedDB) – nichts wird hochgeladen. Danach siehst und hörst du:
-- Original-Einheiten (Schütze, Raketenschütze, Jeep, Mittlerer & Schwerer Panzer, Artillerie, Sammler) mit 32 Blickrichtungen, Geschütztürmen und Infanterie-Animationen
+- Original-Hauptmenü (Titelbild, Metallrahmen-Dialoge mit Blaupausen-Hintergrund)
+- Original-Einheiten (Schütze, Grenadier, Raketenschütze, Flammenwerfer, Ranger, Leichter/Mittlerer/Schwerer Panzer, Mammutpanzer, Artillerie, Sammler) mit 32 Blickrichtungen, Geschütztürmen und Infanterie-Animationen
 - Original-Gebäude mit Aufbau-Animation, Schadensstufen und Teamfarben, Original-Gelände, Erz und Explosionen
 - Original-Waffensounds, Einheiten-Stimmen („Acknowledged“, „Yes Sir“ …) und EVA-Ansagen („Construction complete“, „Unit ready“, „Our base is under attack“ …)
 - Original-Symbole in der Bauleiste
 
-Über ✕ neben dem Knopf im Menü lassen sich die Dateien wieder entfernen.
+Über ✕ im Dialog „Original-Dateien“ lassen sich die Dateien wieder entfernen. Nach einem Update mit neuen Einheiten/Gebäuden zeigt das Menü einen Hinweis – dann die ZIP einfach einmal neu importieren.
 
 ## Spielprinzip
-- **Kraftwerk → Raffinerie → Kaserne → Fahrzeugwerk → Radar**, dazu Bunker und Geschütztürme zur Verteidigung.
+- Wie im Original wird die Bauleiste schrittweise freigeschaltet (EVA: „Neue Bauoptionen“, neue Symbole leuchten):
+
+  | Gebäude | schaltet frei |
+  |---|---|
+  | Kraftwerk | Kaserne, Raffinerie |
+  | Kaserne | Bunker · Schütze, Grenadier, Raketenschütze |
+  | Raffinerie | Waffenfabrik, Radarstation |
+  | Waffenfabrik | Großkraftwerk, Reparaturwerk, Geschützturm · Ranger, Leichter & Mittlerer Panzer, Sammler |
+  | Radarstation | Flammenwerfer, Schwerer Panzer, Artillerie |
+  | Waffenfabrik + Radar | Technologiezentrum |
+  | Technologiezentrum | Tesla-Spule, Mammutpanzer |
+- **Reparaturwerk**: Fahrzeuge auswählen und das Werk antippen – sie werden gegen Geld repariert. Der Mammutpanzer repariert sich selbst bis zur Hälfte.
 - Sammler ernten Erz und bringen es zur Raffinerie. So kommt Geld rein.
 - Bei zu wenig Strom läuft die Produktion nur halb so schnell und Geschütztürme fallen aus.
-- Einheiten: Schütze, Raketenschütze, Späher, Panzer, schwerer Panzer, Artillerie und Sammler. Es gilt ein Schere-Stein-Papier-Prinzip über Panzerungs- und Sprengkopfarten.
+- Es gilt ein Schere-Stein-Papier-Prinzip über Panzerungs- und Sprengkopfarten.
 - Du gewinnst, wenn alle gegnerischen Gebäude und Einheiten zerstört sind.
 
 ## Steuerung (Touch)

@@ -196,6 +196,25 @@ RA.pal = (buf) => {
 };
 
 // ---------- TMP (Gelände-Kacheln, RA-Format) ----------
+// PCX (8 Bit, RLE, Palette am Ende) -> { w, h, px, pal }
+RA.pcx = (buf) => {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.length);
+  const w = dv.getUint16(8, true) - dv.getUint16(4, true) + 1, h = dv.getUint16(10, true) - dv.getUint16(6, true) + 1;
+  const bpl = dv.getUint16(66, true), px = new Uint8Array(w * h), line = new Uint8Array(bpl);
+  let s = 128;
+  for (let y = 0; y < h; y++) {
+    let x = 0;
+    while (x < bpl && s < buf.length) {
+      const c = buf[s++];
+      if ((c & 0xc0) === 0xc0) { const v = buf[s++]; for (let k = c & 0x3f; k > 0 && x < bpl; k--) line[x++] = v; }
+      else line[x++] = c;
+    }
+    px.set(line.subarray(0, w), y * w);
+  }
+  const pal = buf[buf.length - 769] === 12 ? buf.slice(buf.length - 768) : null;
+  return { w, h, px, pal };
+};
+
 RA.tmp = (buf) => {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.length);
   const w = dv.getUint16(0, true), h = dv.getUint16(2, true);
